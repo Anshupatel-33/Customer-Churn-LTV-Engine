@@ -10,7 +10,7 @@ import joblib
 
 
 class ChurnModelExplainer:
-    def _init_(self, model, model_name):
+    def __init__(self, model, model_name):
         self.model = model
         self.model_name = model_name
         self.explainer = None
@@ -94,19 +94,30 @@ class ChurnModelExplainer:
         plt.close()
     
     def get_feature_importance(self, X_test):
-        """
-        Get feature importance ranking based on SHAP values
-        """
+
+        shap_vals = np.array(self.shap_values)
+
+        print("SHAP shape:", shap_vals.shape)
+        print("Features:", len(X_test.columns))
+
+    # Handle 3D SHAP output
+        if len(shap_vals.shape) == 3:
+            shap_vals = shap_vals[:, :, 1]
+
+        importance = np.abs(shap_vals).mean(axis=0)
+
+        print("Importance shape:", importance.shape)
+
         feature_importance = pd.DataFrame({
-            'feature': X_test.columns,
-            'importance': np.abs(self.shap_values).mean(axis=0)
-        }).sort_values('importance', ascending=False)
-        
-        print("\n" + "="*50)
-        print("Feature Importance (SHAP Values)")
-        print("="*50)
-        print(feature_importance.to_string(index=False))
-        
+        'feature': list(X_test.columns),
+        'importance': list(importance)
+    })
+
+        feature_importance = feature_importance.sort_values(
+        by='importance',
+        ascending=False
+    )
+
         return feature_importance
     
     def explain_single_prediction(self, X_test, index=0, save_path=None):
@@ -161,6 +172,6 @@ class ChurnModelExplainer:
         return top_features
 
 
-if _name_ == "_main_":
+if __name__== "_main_":
     print("Model Explainability Module - Week 2 Day 7")
     print("Implementing SHAP values for feature importance analysis")

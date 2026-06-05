@@ -16,9 +16,9 @@ import os
 # Add src to path
 sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
 
-from feature_engineering import ChurnFeatureEngineer
-from model_training import ChurnModelTrainer
-from model_explainability import ChurnModelExplainer
+from src.database.feature_engineering import ChurnFeatureEngineer
+from src.database.model_training import ChurnModelTrainer
+from src.database.model_explainability import ChurnModelExplainer
 
 
 def load_data_from_db():
@@ -123,7 +123,13 @@ def main():
     
     # Split data
     X = df_engineered.drop('Churn', axis=1)
-    y = df_engineered['Churn']
+    X = X.fillna(0)
+
+# Also replace inf values if present
+    X = X.replace([np.inf, -np.inf], 0)
+    y = (df_engineered['Churn'] == 'Yes').astype(int)
+    print("\nColumns with missing values:")
+    print(X.isnull().sum()[X.isnull().sum() > 0])
     
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, random_state=42, stratify=y
@@ -161,7 +167,10 @@ def main():
     print("DAY 7: MODEL EXPLAINABILITY WITH SHAP")
     print("="*60)
     
-    explainer = ChurnModelExplainer(best_model, best_model_name)
+    explainer = ChurnModelExplainer(
+    best_model,
+    best_model_name
+)
     explainer.create_explainer(X_train)
     explainer.calculate_shap_values(X_test)
     
